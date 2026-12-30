@@ -28,3 +28,5 @@
 ## 3D 引擎
 
 - Three.js 0.170.0（含 GLTFLoader、DRACOLoader、RoomEnvironment、SkeletonUtils）— MIT License — https://threejs.org/
+
+第三版沿用本地模型。白鵝以 Stork 重新配色，加上橘喙與叉燒。巨型暴走雪怪沿用 YetiSmall，加上奔跑動作及紅色眼光。Michelle 披上吸血鬼斗篷，公寓門前的顧客沿用 Anime Gamer Girl。雷射、冰球、飛麵、湯花與追逐特效均由程式繪製。

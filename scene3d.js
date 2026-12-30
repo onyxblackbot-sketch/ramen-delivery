@@ -2,7 +2,7 @@ import * as T from 'three'
 import {RoomEnvironment} from './vendor/RoomEnvironment.js'
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from './vendor/RoundedBoxGeometry.js'
-import {character,courier} from './models.js'
+import {character,courier,grabBowl} from './models.js'
 import {COURSE,hazardX,isPickup,isBump,SPILL_THRESHOLD,clamp} from './rules.js'
 
 const mat=(color,roughness=.45,metalness=.15)=>new T.MeshStandardMaterial({color,roughness,metalness})
@@ -69,7 +69,7 @@ function street(sc,disc){
   const signs=[['深夜拉麵','#ff8866','#501923'],['怪獸注意','#ffce72','#44341f'],['熱湯外送','#82e7ea','#123c48'],['霓虹公寓','#ff8cc5','#4d183c']]
   const boards=signs.map(([a,b,c])=>lettering(a,b,c,true)),shop=signs.map(([a,b,c])=>lettering(a,b,c))
   const walls=[facade(4),facade(17),facade(29),facade(8)],blue=glow(0x8ffff3),pink=glow(0xff5099),amber=glow(0xffca73)
-  const lampGlows=[blue,pink,amber],c24=lettering('24H','#ffdb8a','#532724')
+  const lampGlows=[blue,pink,amber],c24=lettering('全日','#ffdb8a','#532724')
   const shutters=flatMap(canvasMap(128,128,(c)=>{c.fillStyle='#202932';c.fillRect(0,0,128,128)
     c.fillStyle='#303c45';for(let y=0;y<128;y+=6)c.fillRect(0,y,128,2)
     c.fillStyle='#162028';c.fillRect(4,17,57,111);c.fillStyle='#3a4850';c.fillRect(7,21,51,107)
@@ -144,7 +144,7 @@ function toppings(p,food){
   }
   const pork=mat(0xa86d45),leaf=new T.MeshStandardMaterial({map:food.sea,roughness:.54,bumpMap:food.sea,bumpScale:.016}),white=mat(0xffedc7),onion=mat(0x6fbf44)
   for(let i=0;i<2;i++){
-    const slice=new T.Group();slice.position.set(-.115-i*.20,.036+i*.014,.05-i*.13);p.add(slice);slice.rotation.y=-.7;slice.scale.z=.76
+    const slice=new T.Group();slice.position.set(-.115-i*.20,.036+i*.014,.05-i*.13);p.add(slice);slice.name='叉燒';slice.rotation.y=-.7;slice.scale.z=.76
     cyl(slice,pork,0,.008,0,.217,.207,.047)
     face(slice,sliceTop,.216,1,1,.032)
   }
@@ -182,7 +182,7 @@ function scooter(sc,metal,disc,food){
   }
   curved(body,metal,0,.99,1.04,.86,.095,.79,.04)
   curved(body,black,0,.67,1.035,.53,.23,.12);curved(body,tail,0,.71,1.108,.43,.085,.018,.02)
-  mesh(new T.PlaneGeometry(.39,.13),lettering('RD 1150','#282a30','#d1d3bd'),body,0,.54,1.13)
+  mesh(new T.PlaneGeometry(.39,.13),lettering('夜 0740','#282a30','#d1d3bd'),body,0,.54,1.13)
   const rider=courier();body.add(rider)
   // The local palette separates the courier's plum bun, teal jersey and dark riding trousers.
   const palette=canvasMap(64,4,c=>{
@@ -245,7 +245,7 @@ function scooter(sc,metal,disc,food){
     for(let j=0;j<18;j+=2)idx.push(j,j+1,j+2,j+1,j+3,j+2)
     geo.setIndex(idx);geo.computeVertexNormals();mesh(geo,silk,uniform)
   }
-  body.add(batch(uniform))
+  const posture=new T.Group();body.add(posture);posture.add(rider,batch(uniform))
   const key=new T.PointLight(0xffe6d0,13,3.3)
   key.position.set(1.2,3.3,1.0);body.add(key)
   const bowl=new T.Group();bowl.position.set(-.10,1.04,1.19);bowl.scale.setScalar(.64);body.add(bowl)
@@ -256,7 +256,7 @@ function scooter(sc,metal,disc,food){
   const soup=new T.Group();bowl.add(soup);soup.position.y=.375
   const broth=new T.MeshStandardMaterial({map:food.soup,roughness:.24,metalness:.05,bumpMap:food.soup,bumpScale:.008})
   cyl(soup,broth,0,0,0,.502,.49,.018,64)
-  const garnish=new T.Group();toppings(garnish,food);soup.add(batch(garnish))
+  const garnish=new T.Group();toppings(garnish,food);const pork=garnish.children.filter(o=>o.name==='叉燒');pork.forEach(o=>soup.add(o));soup.add(batch(garnish))
   // A thin sheet curls across the high lip when lateral acceleration sends broth over it.
   const sheet=new T.Group();bowl.add(sheet)
   const liquid=mat(0xcf7819,.14,.08);liquid.side=T.DoubleSide;liquid.transparent=true;liquid.opacity=.73
@@ -274,14 +274,14 @@ function scooter(sc,metal,disc,food){
   const shadow=pool(sc,0x030207,0,.2,1.65,3,.89,disc)
   const light=pool(sc,0xfde7a4,0,-4,3.4,6.5,.38,disc)
   const redPool=pool(sc,0xff1f18,0,1.4,1,1.8,.34,disc)
-  return {body,bowl,sheet,wheels,soup,ripple,rim,shadow,light,redPool}
+  return {posture,pork,body,bowl,sheet,wheels,soup,ripple,rim,shadow,light,redPool}
 }
 const enemies={
   yeti:['yeti',3.5,'Idle'],android:['android',2.35,'walk'],shark:['shark',4.35,'bite'],
-  stork:['stork',2.65,'storkFly_B_'],vampire:['michelle',2.45,'SambaDance'],
+  goose:['stork',2.4,'storkFly_B_'],stork:['stork',2.65,'storkFly_B_'],vampire:['michelle',2.45,'SambaDance'],
   alien:['alien',2.65,'TwoTargetBlend'],ufo:['ufo',4.1]
 }
-const alerts={yeti:0x83daff,android:0xffaf46,shark:0x44deff,stork:0xffcd72,
+const alerts={goose:0xffc64f,yeti:0x83daff,android:0xffaf46,shark:0x44deff,stork:0xffcd72,
   vampire:0xff244a,alien:0x97ff7b,tentacle:0xff69b9,ufo:0x40fff0}
 function lightActor(actor,color,intensity){
   const materials=new Map()
@@ -327,7 +327,61 @@ function hazard(type,disc){
   }
   if(enemies[type]){
     const actor=character(...enemies[type]);lightActor(actor,color,type==='alien'?.034:.085);figure.add(actor);group.userData.subject=actor;group.userData.mixer=actor.userData.mixer
+    if(type==='goose'){
+      actor.traverse(o=>{if(o.isMesh){o.material.vertexColors=false;o.material.color.setHex(0xfff7e5)}})
+      const beak=new T.Group();figure.add(beak)
+      ball(beak,mat(0xfff3da),0,.08,-.11,.14,.15,.18)
+      for(const sign of [-1,1]){
+        ball(beak,glow(0x262129),sign*.116,.13,-.053,.031,.036,.031)
+        ball(beak,glow(0xffffff),sign*.132,.145,-.032,.010,.010,.010)
+      }
+      const bill=mesh(new T.ConeGeometry(.115,.42,8),mat(0xf58920),beak);bill.rotation.x=Math.PI/2;bill.scale.set(1.18,1,.62)
+      const pork=cyl(beak,mat(0xba6135),0,-.14,.20,.23,.23,.065);pork.rotation.x=1.18
+      const swirl=[]
+      for(let k=0;k<33;k++)swirl.push([Math.cos(k*.43)*k*.006,.04,Math.sin(k*.43)*k*.006])
+      tube(pork,mat(0xffdb96),swirl,.021)
+      // Find the animated beak tip of the morphed bird in actor coordinates.
+      actor.updateMatrixWorld(true)
+      const vertex=new T.Vector3();let tip=-Infinity
+      actor.traverse(o=>{if(o.isMesh)for(let i=0;i<o.geometry.attributes.position.count;i++){
+        o.getVertexPosition(i,vertex);o.localToWorld(vertex)
+        if(vertex.z>tip){tip=vertex.z;group.userData.billTip={part:o,index:i,beak};beak.position.copy(vertex)}
+      }})
+      beak.position.z+=.09
+      const flag=mesh(new T.OctahedronGeometry(.20),glow(0xffdc66),figure,0,1.35,0)
+      ring(figure,glow(0xffcb53),0,1.1,0,.24,.022)
+      group.userData.beacon=flag
+    }
+    if(type==='goose'){
+      const feet=[]
+      for(const side of [-1,1]){
+        const leg=new T.Group();figure.add(leg);leg.position.set(side*.1,.23,-.13)
+        tube(leg,mat(0xe68d30),[[0,.07,-.09],[0,-.12,0],[0,-.20,.08]],.032)
+        ball(leg,mat(0xef9536),0,-.21,.14,.074,.026,.14)
+        feet.push(leg)
+      }
+      group.userData.feet=feet
+    }
+    if(type==='yeti'){
+      const arm=actor.getObjectByName('Yeti_RightArm')
+      group.userData.throwArm={arm,rest:arm.rotation.x}
+      const ice=new T.Group();group.add(ice);group.userData.ice=ice
+      mesh(new T.IcosahedronGeometry(.55,1),mat(0xacf4ff,.2,.28),ice)
+      ring(ice,glow(0x60efff),0,0,0,.63,.026).rotation.x=.58
+      ring(ice,glow(0xeaf8ff),0,0,0,.62,.014).rotation.z=1.2
+    }
+    if(type==='android'){
+      const laser=new T.Group();group.add(laser);group.userData.laser=laser
+      for(const x of [-4.3,4.3]){
+        box(laser,mat(0x313944),x,0,0,.23,.5,.28)
+        ball(laser,glow(0xff8268),x,0,0,.12,.15,.17)
+      }
+      box(laser,glow(0xffe9b7),0,0,0,8.55,.05,.07)
+      box(laser,new T.MeshBasicMaterial({color:0xff4738,transparent:true,opacity:.37,depthWrite:false}),0,0,0,8.6,.18,.17)
+    }
     if(type==='alien'){
+      const trail=new T.Group();group.add(trail);group.userData.trail=trail
+      for(let i=0;i<8;i++)ball(trail,glow(0x4ced80),0,.11,-i*.4,.18-i*.012,.035,.28)
       // The original bust crawls through the opening, bracing on two long forelimbs.
       const suit=mat(0x39494c,.56,.28),hide=mat(0x82956f,.56,.07),nail=mat(0xe0dbab,.33,.17)
       const limbs=new T.Group()
@@ -354,7 +408,7 @@ function hazard(type,disc){
         }
       }})
     }
-    if(type==='shark')actor.rotation.y=.86
+    if(type==='shark')actor.rotation.y=1.03
     if(type==='yeti'||type==='android')actor.rotation.y=.7
     if(type==='stork') {
       group.userData.flock=[]
@@ -366,7 +420,8 @@ function hazard(type,disc){
     }
     if(type==='ufo'){
       const m=new T.MeshBasicMaterial({color:0x4effeb,transparent:true,opacity:.18,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide})
-      mesh(new T.ConeGeometry(1.28,3.37,32,1,true),m,group,0,1.73,0)
+      group.userData.beam=mesh(new T.ConeGeometry(1.28,3.37,32,1,true),m,group,0,1.73,0)
+      group.userData.sweep=box(group,glow(0x66fff1),0,1.68,0,8.8,.072,.13)
       for(const r of [.48,.78]) ring(group,glow(0x73fff5),0,.065,0,r,.012)
     }
   }else if(type==='tentacle'){
@@ -375,7 +430,7 @@ function hazard(type,disc){
     const shape=[]
     for(let i=0;i<=segments;i++){
       const t=i/segments
-      shape.push(new T.Vector3(.52*Math.sin(t*6),t*3.55,.20*Math.sin(t*4)))
+      shape.push(new T.Vector3(t*t*5.7,2.04*Math.sin(t*2.18)+.23*Math.sin(t*8),.26*Math.sin(t*4)))
     }
     for(let i=0;i<segments;i++){
       const a=shape[i],delta=shape[i+1].clone().sub(a),r=.43*(1-i/segments),next=.43*(1-(i+1)/segments)
@@ -384,7 +439,7 @@ function hazard(type,disc){
       const section=cyl(joint,skin,delta.x/2,delta.y/2,delta.z/2,Math.max(.009,next),r,delta.length()+.045,20)
       section.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.clone().normalize())
       for(const side of [-1,1]){
-        const cup=new T.Group();joint.add(cup);cup.position.set(side*r*.37,delta.y*.42,r*.86+delta.z*.4)
+        const cup=new T.Group();joint.add(cup);cup.position.set(delta.x*.40+side*r*.48,delta.y*.42,r*.86+delta.z*.4)
         cup.rotation.y=side*.42
         mesh(new T.TorusGeometry(r*.235,r*.072,7,14),sucker,cup)
         ball(cup,flesh,0,0,-.012,r*.22,r*.22,r*.065)
@@ -492,8 +547,69 @@ export function makeScene(host,maps){
   box(finish,mat(0x3b2029),0,2.55,-1.2,4.6,5.05,.5)
   for(const side of [-1,1])box(finish,glow(0xff877a),side*2.25,2.4,-.87,.11,4.7,.11)
   mesh(new T.PlaneGeometry(5.9,1.3),lettering('霓虹公寓','#90fff1','#163f44'),finish,0,5.65,-1)
-  const customer=character('gamer-girl',2.1,'greeting');customer.position.set(1.3,.04,1.4);finish.add(customer)
+  // Glazed apartment door, illuminated unit number and brass pull.
+  const doorMetal=mat(0x29474c,.30,.58),wood=mat(0x28343a,.57,.19)
+  curved(finish,wood,0,1.55,-.83,2.05,3.08,.16)
+  for(const side of [-1,1]){
+    box(finish,doorMetal,side*1.07,1.62,-.69,.086,3.25,.10)
+    box(finish,glow(side<0?0x7cded0:0xff9c7c),side*1.09,1.62,-.62,.028,3.25,.035)
+  }
+  for(const y of [.53,1.4,2.43])curved(finish,doorMetal,0,y,-.71,1.68,.68,.038,.025)
+  tube(finish,mat(0xce9f69),[[.71,.98,-.69],[.71,.99,-.53],[.71,1.29,-.53],[.71,1.30,-.69]],.033)
+  mesh(new T.PlaneGeometry(.39,.97),lettering('霓虹公寓','#9bffe9','#143e42',true),finish,-.67,1.91,-.64)
+  mesh(new T.PlaneGeometry(.48,.19),lettering('七〇四','#ffe0a8','#533d2a'),finish,.54,1.98,-.64)
+  const customer=character('gamer-girl',2.1,'cheer-two-arms');customer.position.set(1.3,.04,1.4);finish.add(customer)
   pool(finish,0x58dccc,0,0,5,5,.45,disc)
+  const effects=new T.Group();scene.add(effects)
+  const dust=ring(effects,mat(0xc8ad89),0,.04,0,.64,.045)
+  const grit=particles(21,.22,0xc8af94,.7,disc);effects.add(grit)
+  const duckRings=[0x8ffff1,0xffc477].map(c=>ring(effects,glow(c),0,.4,0,.75,.016))
+  const noodles=new T.Group();scene.add(noodles)
+  const noodleMat=mat(0xffce6a,.48),brothMat=mat(0xff9538,.22)
+  for(let i=0;i<28;i++){
+    const points=[]
+    for(let j=0;j<8;j++)points.push([j*.072,Math.sin(j*.82+i)*.067,Math.cos(j*.7)*.075])
+    if(i<12)tube(noodles,noodleMat,points,.018+(i%3)*.003)
+    else ball(noodles,brothMat,0,0,0,.045,.077,.048)
+  }
+  const noodlesFace=new T.Group();finish.add(noodlesFace)
+  // Uneven curls cling to one side of her bangs, leaving the other eye readable.
+  for(const [i,x] of [-.165,-.13,-.086,.135].entries()){
+    const len=[.13,.28,.19,.10][i]
+    tube(noodlesFace,noodleMat,[[x+.07,.214,-.03],[x+.035,.226,.046],[x-.01,.18,.126],[x-.028,.115,.17],[x+.013,.06,.198],[x-.018,.012,.19],[x+.006,-len*.62,.172],[x-.035,-len,.13]],.009)
+  }
+  tube(noodlesFace,noodleMat,[[-.19,.14,.08],[-.145,.172,.146],[-.058,.135,.188],[.036,.10,.197],[.11,.162,.148],[.15,.191,.086]],.010)
+  tube(noodlesFace,noodleMat,[[.04,.21,.045],[.072,.155,.135],[.05,.088,.18],[.012,.025,.209],[-.026,.009,.221],[-.031,-.06,.177],[-.002,-.12,.145]],.008)
+  const nori=curved(noodlesFace,new T.MeshStandardMaterial({map:food.sea}),.154,.175,.074,.113,.158,.018,.008);nori.rotation.set(-.52,.24,-.48)
+  for(let i=0;i<7;i++)ball(noodlesFace,brothMat,-.08+.069*Math.sin(i*4.8),.035+.072*Math.cos(i*2),.18,.016,.024,.009)
+  const head=customer.getObjectByName('Head'),headPos=new T.Vector3()
+  const affection=new T.Group();finish.add(affection)
+  const heart=new T.Shape()
+  heart.moveTo(0,-.072);heart.bezierCurveTo(-.14,.025,-.058,.113,0,.043);heart.bezierCurveTo(.061,.113,.141,.025,0,-.072)
+  for(let i=0;i<3;i++){
+    const h=mesh(new T.ShapeGeometry(heart),glow(i===1?0xffb7a4:0xff6b80),affection)
+    h.scale.setScalar(.56+i*.25)
+  }
+  const boss=character('yeti',6.4);scene.add(boss);boss.rotation.y=Math.PI
+  lightActor(boss,0xb32647,.16)
+  const eyes=boss.getObjectByName('YetiEyes_low')
+  if(eyes)eyes.material=glow(0xff1939)
+  const stride=[]
+  for(const [bone,amount] of [['Arm',.58],['Leg',-.6],['Knee',.45]])for(const [side,sign] of [['Left',1],['Right',-1]]){
+    const part=boss.getObjectByName('Yeti_'+side+bone)
+    if(part)stride.push({part,rest:part.rotation.x,amplitude:amount*sign})
+  }
+  const aura=new T.Sprite(new T.SpriteMaterial({map:disc,color:0xff264b,transparent:true,opacity:.68,depthWrite:false,blending:T.AdditiveBlending}))
+  boss.add(aura);aura.position.set(0,3,-.9);aura.scale.set(9,9,1)
+  const paws=new T.Group();scene.add(camera);camera.add(paws)
+  for(const sign of [-1,1]){
+    const fur=mat(0x463246,.8),claw=mat(0xcb909c)
+    tube(paws,fur,[[sign*1.32,-1.35,-2.5],[sign*.82,-1.02,-2.85],[sign*.51,-.88,-3.08]],.14)
+    ball(paws,fur,sign*.50,-.85,-3.08,.15,.11,.17)
+    for(let j=0;j<3;j++)tube(paws,claw,[[sign*(.40+j*.09),-.85,-3.10],[sign*(.37+j*.09),-.78,-3.24],[sign*(.34+j*.09),-.81,-3.35+j*.04]],.035)
+  }
+  const rearCam=new T.PerspectiveCamera(49,1,.1,100)
+  const mirror=document.getElementById('mirror')
   const actors=new Map(),cache=new Map()
   const rainCount=265,positions=new Float32Array(rainCount*6)
   const rainGeo=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(positions,3))
@@ -514,17 +630,59 @@ export function makeScene(host,maps){
       b.vx=s.vx+(Math.random()-.5)*1.5-Math.sign(s.soupTilt)*2.4;b.vy=up?5.6:1.7+Math.random()*1.7;b.vz=.4+Math.random()*1.8;b.up=up
     }
   }
-  function resize(){const w=host.clientWidth,h=host.clientHeight;if(!h||!w)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+  let lastState=null,viewW=0,viewH=0
+  function resize(){
+    const w=host.clientWidth,h=host.clientHeight
+    if(!h||!w||(w===viewW&&h===viewH))return
+    viewW=w;viewH=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()
+    if(lastState)render(lastState,0)
+  }
   new ResizeObserver(resize).observe(host);resize()
   function render(s,dt){
-    const t=lastTime+=dt
+    lastState=s
+    const t=lastTime+=s.crashing?dt*.22:dt
+    const arrival=!!s.endingId&&s.mode==='standard'&&(!s.crashing||s.distance>=COURSE-6)
+    const crash=s.crashAnim,grab=s.interaction,goose=s.goose
+    const beam=grab?.type==='ufo'?clamp((grab.duration-grab.time)*3.3,0,1):s.bowlDrop/.36
+    const bowlParent=crash||arrival?scene:bike.body
+    if(bike.bowl.parent!==bowlParent)bowlParent.add(bike.bowl)
+    bike.body.rotation.x=.23*Math.sin(Math.PI*s.jumpTime/.7)+crash*.12
+    bike.posture.rotation.x=s.duckTime?-.37*Math.min(1,s.duckTime*12,(.86-s.duckTime)*12):0
+    bike.posture.position.set(0,s.duckTime?.025:0,s.duckTime?.36:0)
+    bike.posture.scale.y=s.duckTime?.88:1
+    bike.bowl.position.set(-.1+(crash?s.x:0)+crash*.92,1.04+beam*1.53+crash*(6.9-3.8*crash),1.19-crash*1.65)
+    bike.bowl.rotation.set(-crash*3.85,0,crash*1.25)
+    bike.pork.forEach((o,i)=>o.visible=i<s.meat)
+    noodles.visible=!!crash&&!arrival
+    if(noodles.visible)noodles.children.forEach((o,i)=>{
+      const a=i*2.4,f=crash,r=(.36+(i%5)*.18)*f
+      o.position.set(s.x+.22+Math.cos(a)*r*2,1.32+f*(6.1-3*f)+Math.sin(a)*r,1.2+f*((i%6)*.44-2))
+      o.rotation.set(i+f*4,a+f*4,i*.3+f*2)
+    })
+    dust.visible=s.landTime>0;dust.position.x=s.x;dust.scale.setScalar(1+(.32-s.landTime)*3)
+    grit.visible=dust.visible
+    if(grit.visible){
+      const age=1-s.landTime/.32,positions=grit.geometry.attributes.position
+      grit.position.x=s.x;grit.material.opacity=.75*(1-age)
+      for(let i=0;i<positions.count;i++){
+        const angle=i*2.4,spread=.23+age*(.42+(i%4)*.13)
+        positions.setXYZ(i,Math.cos(angle)*spread,.04+Math.sin(age*Math.PI)*(.06+(i%3)*.05),.63+Math.sin(angle)*spread)
+      }
+      positions.needsUpdate=true
+    }
+    duckRings.forEach((r,i)=>{r.visible=s.duckTime>0;r.position.set(s.x,.24+i*.22,0);r.scale.set(1,1.65,1).multiplyScalar(.94+.1*Math.sin(t*15+i))})
+    boss.visible=s.bossActive&&!arrival;boss.position.set(s.x+Math.sin(t*2)*.25,.20*Math.abs(Math.sin(t*6)),8+s.bossDistance*.54)
+    for(const {part,rest,amplitude} of stride)part.rotation.x=rest+Math.sin(t*6)*amplitude
+    paws.visible=boss.visible&&s.bossDistance<14&&!crash
+    paws.scale.x=camera.aspect/.46;paws.position.set(0,-.10+.042*Math.sin(t*10)-clamp((s.bossDistance-7)*.015,0,.14),0)
+
     const dz=s.distance%60
     strips.forEach((strip,i)=>strip.position.z=dz+(1-i)*60-60)
     // Keep one section behind the camera as the next section moves through it.
     strips[2].position.z=dz<14?dz+60:dz-120
     for(const tex of [asphalt.map,asphalt.normalMap,asphalt.roughnessMap])tex.offset.y=(s.distance/5)%1
-    bike.body.position.set(s.x,.007*Math.sin(s.distance*2.1),0)
-    bike.body.rotation.z=s.vx*.027;bike.body.visible=s.invul<=0||Math.floor(s.invul*14)%2===0
+    bike.body.position.set(s.x-.18*crash,s.jumpY+.007*Math.sin(s.distance*2.1),.52*crash)
+    bike.body.rotation.z=s.vx*.027-crash*.14;bike.body.visible=!arrival
     bike.soup.rotation.z=clamp(s.soupTilt,-.30,.30)
     bike.soup.position.y=.18+.202*s.soupPct/100
     bike.soup.scale.setScalar(.72+.28*s.soupPct/100)
@@ -534,29 +692,64 @@ export function makeScene(host,maps){
     bike.rim.visible=Math.abs(s.soupTilt)>SPILL_THRESHOLD*.78
     bike.wheels.forEach(w=>w.rotation.x=-s.distance/.33)
     bike.light.position.x=bike.redPool.position.x=bike.shadow.position.x=s.x
-    for(const [id,obj] of actors){if(obj.userData.seed!==s.seed||obj.userData.d<s.distance-3||obj.userData.d>s.distance+72){
+    for(const [id,obj] of actors){if(obj.userData.seed!==s.seed||(obj.userData.d<s.distance-3&&id!==grab?.id&&id!==goose?.id)||obj.userData.d>s.distance+72){
       scene.remove(obj);actors.delete(id);const type=obj.userData.type;if(!cache.has(type))cache.set(type,[]);cache.get(type).push(obj)
     }}
     for(const h of s.hazards){
       const ahead=h.d-s.distance
-      if(ahead< -3||ahead>72)continue
+      const held=h.id===grab?.id,chased=h.id===goose?.id
+      if((ahead< -3&&!held&&!chased)||ahead>72)continue
       let o=actors.get(h.id)
       if(!o){o=cache.get(h.type)?.pop()??hazard(h.type,disc);Object.assign(o.userData,{seed:s.seed,type:h.type,d:h.d});actors.set(h.id,o);scene.add(o)}
       o.visible=!(isPickup(h.type)&&h.hit)
       o.position.set(clamp(hazardX(h,s.distance),-4.5,4.5),0,-ahead)
       const fig=o.userData.figure
+      if(h.type==='android'){o.userData.laser.position.y=h.high?1.76:.54;fig.position.x=-3.65;fig.position.z=-.85}
+      if(h.type==='alien')o.userData.trail.children.forEach((dot,i)=>dot.position.x=hazardX(h,s.distance-i*1.3)-o.position.x)
+      if(h.type==='yeti'){
+        const throwSide=h.baseX<0?1.65:-1.65
+        fig.position.set(throwSide,0,-1.7-9*clamp(1-ahead/28,0,1))
+        const ice=o.userData.ice
+        ice.position.set(throwSide*clamp((ahead-4)/30,0,1),.52+clamp(ahead/28,0,1)*1.8,0)
+        ice.rotation.x=t*5
+      }
+      if(h.type==='tentacle')o.position.x=-1.87
+      if(h.type==='goose'){
+        o.position.x=chased?goose.x:h.baseX
+        if(chased){
+          const dash=clamp((3.5-goose.time)*2.5,0,1)
+          o.position.z=.3-dash*(5.15-4.45*goose.reach)
+          o.position.x=T.MathUtils.lerp(s.x+.64,goose.x,dash)
+        }
+        fig.position.y=.26+.16*Math.abs(Math.sin(t*9));fig.rotation.y=-.85;fig.rotation.z=.07*Math.sin(t*9)
+        o.userData.feet.forEach((leg,i)=>leg.rotation.x=Math.sin(t*14+i*Math.PI)*.68);o.userData.beacon.rotation.y=t*3
+        o.visible=!h.done||chased
+      }
+      if(h.type==='vampire'||h.type==='ufo'&&!h.high){
+        const side=s.x>1?-1:1
+        const blend=clamp(1-ahead/22,0,1)
+        o.position.x=T.MathUtils.lerp(h.baseX,s.x+(h.type==='vampire'?side*.96:-.1),blend)
+        o.position.z=held?(h.type==='vampire'?.95:.38):-ahead+.38*blend
+        o.visible=!h.done||held
+      }
       if(isPickup(h.type)){fig.position.y=.57+.13*Math.sin(t*3+h.phase);fig.rotation.y=Math.sin(t*2)*.55}
-      if(h.type==='ufo'){fig.position.y=3.30+.11*Math.sin(t*3);fig.rotation.y=t*.45}
+      if(h.type==='ufo'){
+        o.userData.beam.visible=!h.high;o.userData.sweep.visible=h.high
+        if(h.high)fig.position.x=Math.sin(ahead*.18)*2.45
+        else fig.position.x=0
+        fig.scale.setScalar(h.high?.85:1-.44*clamp(1-ahead/24,0,1));fig.position.y=(h.high?1.69:3.30)+.11*Math.sin(t*3);fig.rotation.y=t*.45}
       if(h.type==='stork'){
         fig.position.y=1.12+Math.min(1.5,Math.abs(ahead)*.035)+Math.sin(t*4)*.16
         fig.rotation.z=.12*Math.sin(t*3+h.phase);fig.rotation.y=.30*Math.cos(ahead*.09-h.phase)
       }
-      if(h.type==='shark'){const leap=clamp((62-ahead)/62,0,1), arc=4*leap*(1-leap);fig.position.y=-.62+2.6*arc;fig.rotation.x=(leap-.5)*.75;fig.rotation.z=.14*Math.cos(ahead*.073)}
-      if(h.type==='tentacle'){fig.scale.y=.16+.84*clamp((65-ahead)/11,0,1);fig.rotation.z=Math.sin(t*2.2)*.055;
+      if(h.type==='shark'){const leap=clamp((30-ahead)/37,0,1), arc=4*leap*(1-leap);fig.position.y=-.48+1.55*arc;fig.rotation.x=(leap-.5)*.75;fig.rotation.z=.14*Math.cos(ahead*.073)}
+      if(h.type==='tentacle'){
+        fig.rotation.y=1.12*(1-clamp((28-ahead)/26,0,1))+.09*Math.sin(t*4)
+        fig.scale.y=.16+.84*clamp((65-ahead)/11,0,1);fig.rotation.z=Math.sin(t*2.2)*.055;
         o.userData.spine.forEach((joint,i)=>{joint.rotation.z=.036*Math.sin(t*3-i*.48);joint.rotation.x=.026*Math.cos(t*2.3-i*.52)})}
       if(h.type==='alien'||h.type==='vampire'){
         const side=h.baseX>0?1:-1,reach=clamp((28-ahead)/24,0,1)
-        fig.rotation.z=side*(.08+.26*reach);fig.rotation.y=-side*.40
+        fig.rotation.z=h.type==='vampire'?(s.x>1?-1:1)*.34:side*(.08+.26*reach);fig.rotation.y=h.type==='vampire'?-.65:-side*.40
         if(h.type==='alien'){fig.position.y=-.12+.15*Math.sin(Math.PI*reach);fig.rotation.x=.09+.20*reach}
       }
       if(h.type==='yeti'||h.type==='android')fig.rotation.y=Math.cos(-ahead*.09+h.phase)*.48-.6
@@ -578,8 +771,21 @@ export function makeScene(host,maps){
         o.userData.mixer?.setTime(bite)
       }else if(h.type==='vampire')o.userData.mixer.setTime(.32+.075*Math.sin(t*1.8))
       else if(o.visible)o.userData.mixer?.update(dt)
+      if(h.type==='goose'){
+        const {part,index,beak}=o.userData.billTip
+        part.getVertexPosition(index,lip);part.localToWorld(lip);fig.worldToLocal(lip)
+        beak.position.copy(lip);beak.position.z+=.02
+      }
+      if(h.type==='yeti'){
+        const {arm,rest}=o.userData.throwArm,release=clamp((34-ahead)/17,0,1)
+        arm.rotation.x=rest+.88*Math.sin(Math.PI*release)-.49*release
+      }
+      if(held&&h.type==='vampire'){
+        o.updateMatrixWorld(true);bike.bowl.localToWorld(lip.set(s.x>1?-.47:.47,.37,.02))
+        grabBowl(o.userData.subject,lip,s.x>1?'Left':'Right')
+      }
     }
-    finish.position.z=s.distance-COURSE-3;finish.visible=s.distance>COURSE-95
+    finish.position.z=s.distance-COURSE-3;finish.visible=s.mode==='standard'&&s.distance>COURSE-95
     if(finish.visible)customer.userData.mixer?.update(dt)
     for(let i=0;i<drops.length;i++){
       const [x,y,z]=drops[i],j=i*6
@@ -605,7 +811,41 @@ export function makeScene(host,maps){
     const pulse=shake*Math.sin(t*86)*.19
     camera.position.set(s.x*1.18+.63+pulse,4.50+pulse,7.12)
     camera.lookAt((s.x*1.18+.63)*.713-.35,1.06,-6.4)
+    affection.visible=arrival&&s.soupPct>=55&&!s.crashing
+    steam.material.opacity=arrival?.52:.24
+    if(arrival){
+      finish.visible=true;finish.position.z=-3
+      customer.position.set(0,.04,1.4)
+      finish.updateMatrixWorld(true)
+      head.getWorldPosition(headPos)
+      if(affection.visible){
+        affection.position.copy(finish.worldToLocal(headPos.clone()))
+        affection.children.forEach((h,i)=>{h.position.set(.25+i*.057,.08+i*.10+.04*Math.sin(t*3+i),.03);h.rotation.z=.18*Math.sin(t*2+i)})
+      }
+      noodlesFace.position.copy(finish.worldToLocal(headPos.clone()))
+      noodlesFace.visible=s.soupPct<55||s.crashing
+      // Frame her face and the steaming bowl above the receipt.
+      camera.position.set(.08,2.0,1.72)
+      camera.lookAt(0,1.0,-1.62)
+      bike.body.visible=false
+      bike.bowl.position.set(-.28,1.18,-.97);bike.bowl.scale.setScalar(.65);bike.bowl.rotation.set(.14,0,-.05)
+    }else{
+      bike.bowl.scale.setScalar(.64);noodlesFace.visible=false
+      customer.position.x=1.3
+    }
+    renderer.setScissorTest(false);renderer.setViewport(0,0,host.clientWidth,host.clientHeight)
     renderer.render(scene,camera)
+    if(boss.visible&&!s.endingId&&!mirror.hidden){
+      const showPaws=paws.visible;paws.visible=false
+      const mr=mirror.getBoundingClientRect(),hr=host.getBoundingClientRect()
+      const w=mr.width-4,h=mr.height-4,x=mr.left-hr.left+2,y=hr.bottom-mr.bottom+2
+      rearCam.aspect=w/h;rearCam.updateProjectionMatrix()
+      rearCam.position.set(s.x,2.9,boss.position.z-7.2-s.bossDistance*.10)
+      rearCam.lookAt(boss.position.x,3.35,boss.position.z)
+      renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h);renderer.setScissorTest(true)
+      renderer.render(scene,rearCam);renderer.setScissorTest(false)
+      renderer.setViewport(0,0,hr.width,hr.height);paws.visible=showPaws
+    }
   }
   // Measure the posed subject on demand, excluding warning rings, beams and sprites.
   function projectHazards(onlyId){
@@ -613,7 +853,7 @@ export function makeScene(host,maps){
     const result=[]
     for(const [id,o] of actors){
       const {type,subject,figure}=o.userData
-      if(!alerts[type] || (onlyId!==undefined && id!==onlyId))continue
+      if(!o.visible || !alerts[type] || (onlyId!==undefined && id!==onlyId))continue
       bounds.makeEmpty()
       if(subject)bounds.setFromObject(subject,true)
       else figure.traverse(part=>{if(part.isMesh)bounds.expandByObject(part,true)})

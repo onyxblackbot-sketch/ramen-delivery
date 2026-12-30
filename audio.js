@@ -36,6 +36,16 @@ export class Sound {
     if(type==='pick'){this.note(660,830,.13);this.note(990,1320,.23,.3,'sine',.08)}
     if(type==='warn'){const f=detail==='shark'?147:detail==='ufo'?570:220;this.note(f,f*1.33,.17,.24,'triangle');this.note(f,f*1.5,.22,.2,'triangle',.19)}
     if(type==='beam')this.note(350,1400,.42,.2,'sawtooth')
+    if(type==='jump')this.note(185,770,.28,.34,'triangle')
+    if(type==='duck')this.note(1700,260,.25,.35,'noise')
+    if(type==='honk'){this.note(423,326,.16,.45,'sawtooth');this.note(391,311,.21,.36,'sawtooth',.18)}
+    if(type==='tap'||type==='grab')this.note(230,90,.09,.43,'square')
+    if(type==='stomp')this.note(72,23,.21,.85,'triangle')
+    if(type==='land'||type==='splashdown')this.note(250,72,.13,.36,'noise')
+    if(type==='splat'){this.note(1800,85,.66,.91,'noise');this.note(210,42,.7,.65,'sawtooth')}
+    if(['vault','under','escaped','repelled','recovered'].includes(type)){
+      this.note(659,784,.12,.35);this.note(988,1319,.18,.4,'triangle',.09)
+    }
     if(type==='arrival')[523,659,784,1046].forEach((f,i)=>this.note(f,f,.36,.33,'sine',i*.12))
   }
 }

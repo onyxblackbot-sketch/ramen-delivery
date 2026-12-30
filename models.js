@@ -57,6 +57,11 @@ function reach(root,upper,lower,end,target,pole){
   aim(upper,b.sub(a),bend)
   aim(lower,position(end).sub(position(lower)),target.clone().sub(position(lower)))
 }
+export function grabBowl(actor,target,side){
+  const bone=n=>actor.getObjectByName('mixamorig'+side+n)
+  const arm=bone('Arm'),elbow=bone('ForeArm'),hand=bone('Hand')
+  if(arm&&elbow&&hand)reach(actor,arm,elbow,hand,target,new T.Vector3(side==='Right'?1:-1,-.2,.3))
+}
 export function courier(){
   const rider=character('hvgirl',2.08)
   rider.rotation.y=Math.PI-.38
