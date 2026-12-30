@@ -16,6 +16,8 @@
 | models/stork.glb | Stork | Three.js Official Examples (mirada / ro.me) | MIT (Three.js examples) | https://github.com/mrdoob/three.js/blob/dev/examples/models/gltf/Stork.glb |
 | models/ufo.glb | UFO | BabylonJS Assets Team | CC-BY-4.0 | https://github.com/BabylonJS/Assets/blob/master/meshes/ufo.glb |
 
+遊戲中的 HVGirl 採用外送員配色、制服與騎乘姿勢。幽浮模型保留飛碟船體，改用金屬粗糙度材質，光束與地面光圈由遊戲繪製。
+
 ## PBR 寫實材質貼圖
 
 | 檔案 | 材質名稱 | 來源 | 授權 | 來源網址 |

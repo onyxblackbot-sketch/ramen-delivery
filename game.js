@@ -17,7 +17,6 @@ function popup(text){$('pop').textContent=text;popUntil=s.elapsed+1.05;$('pop').
 function handleEvent(e) {
   audio.play(e)
   const [id,detail]=e.split(':')
-  if(id==='warn')popup(names[detail]+'！')
   if(id==='near')popup('極限閃避！ ×'+s.combo)
   if(id==='pick')popup(detail==='pouch'?'濃縮湯包 ＋14%':names[detail]+' ＋100')
   if(id==='crash'){scene.impact(s,true);popup('撞擊！耐久 −1')}
@@ -32,6 +31,12 @@ function ui(){
   $('hearts').textContent='♥'.repeat(s.lives)+'♡'.repeat(3-s.lives)
   $('zone').textContent='0'+(stageAt(s.distance)+1)+' ／ '+stages[stageAt(s.distance)]
   $('brace').classList.toggle('on',s.brace);$('brace').setAttribute('aria-pressed',s.brace)
+  const threat=s.hazards.find(h=>h.warned&&!h.done&&h.d>=s.distance-5)
+  $('warning').hidden=!threat;$('zone').hidden=!!threat
+  if(threat){
+    $('warnName').textContent=names[threat.type]
+    $('warnDist').textContent=Math.max(0,Math.ceil(threat.d-s.distance))+' m'
+  }
   $('steerHint').hidden=s.elapsed>5;$('pop').style.opacity=s.elapsed<popUntil?1:0
 }
 function resetInput(){keys.clear();bracePointers.clear();qaBrace=false;steerPointer=null;s.brace=false}
@@ -101,7 +106,7 @@ for(const button of document.querySelectorAll('.audio'))button.onclick=()=>{
   for(const b of document.querySelectorAll('.audio')){b.querySelector('use').setAttribute('href',audio.muted?'#silent':'#sound');b.setAttribute('aria-label',audio.muted?'開啟音效':'靜音');b.setAttribute('aria-pressed',String(audio.muted))}
 }
 $('full').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}
-for(const [name,credit] of [['騎士・巡邏機器人','mintdotgg ／ CC0'],['顧客・雪怪・異形・鯊魚・幽浮','BabylonJS Assets Team ／ CC BY 4.0'],['吸血鬼・飛鳥','Mixamo、mirada、ro.me、Three.js ／ MIT'],['柏油・金屬材質','Poly Haven ／ CC0'],['3D 引擎','Three.js r170 ／ MIT']]){
+for(const [name,credit] of [['顧客・巡邏機器人','mintdotgg ／ CC0'],['騎士・雪怪・異形・鯊魚・幽浮','BabylonJS Assets Team ／ CC BY 4.0'],['吸血鬼・飛鳥','Mixamo、mirada、ro.me、Three.js ／ MIT'],['柏油・金屬材質','Poly Haven ／ CC0'],['3D 引擎','Three.js r170 ／ MIT']]){
   const row=document.createElement('div'),b=document.createElement('strong');row.className='creditgroup';b.textContent=name;row.append(b,credit);$('creditList').append(row)
 }
 $('creditBtn').onclick=()=>$('credits').showModal();$('close').onclick=()=>$('credits').close()
@@ -119,6 +124,7 @@ const ready=(async()=>{
 })()
 ready.catch(err=>{$('loadText').textContent='載入失敗，請重新整理';console.error(err)})
 window.__ramen={
+  projectHazards:id=>scene?.projectHazards(id)??[],
   ready,start,restart:start,setTargetX:setX,setBrace:on=>{qaBrace=!!on;s.brace=qaBrace},
   jumpToDistance(m){if(!scene||!Number.isFinite(m))return;if(screen!=='play')launch();s.distance=clamp(m,0,COURSE);s.hazards=course(s.seed);s.hazards.forEach(h=>h.done=h.d<s.distance-5);scene.render(s,0);ui()},
   state:()=>({screen,distance:s.distance,courseLength:COURSE,soupPct:s.soupPct,soupTilt:s.soupTilt,spilling:s.spilling,speed:s.speed,x:s.x,lives:s.lives,toppings:s.toppings,nearMisses:s.nearMisses,combo:s.combo,elapsed:s.elapsed,endingId:s.endingId,stars:s.stars,score:s.bonus,modelsLoaded:loaded,activeHazards:s.hazards.filter(h=>!h.done&&h.d>=s.distance-5&&h.d<s.distance+72).map(h=>({id:h.id,type:h.type,x:hazardX(h,s.distance),distance:h.d,ahead:h.d-s.distance})),canvasOk:scene?.canvasOk()??false})
